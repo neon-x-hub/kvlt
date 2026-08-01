@@ -1,0 +1,180 @@
+const readline = require('readline');
+const path = require('path');
+
+// ANSI Color helper formatting
+const color = {
+    reset: '\x1b[0m',
+    bright: '\x1b[1m',
+    dim: '\x1b[2m',
+    green: '\x1b[32m',
+    yellow: '\x1b[33m',
+    blue: '\x1b[34m',
+    magenta: '\x1b[35m',
+    cyan: '\x1b[36m',
+    red: '\x1b[31m',
+    gray: '\x1b[90m'
+};
+
+const HELP_TEXT = `
+${color.bright}${color.cyan}=== kvlt Slash Commands ===${color.reset}
+  ${color.yellow}/set <key> <value>${color.reset}   - Store or update a key (JSON strings auto-parsed)
+  ${color.yellow}/get <key>${color.reset}         - Retrieve value for a key
+  ${color.yellow}/search [query]${color.reset}    - Search keys and values (or /find)
+  ${color.yellow}/list${color.reset}              - List all keys and values in vault (or /ls)
+  ${color.yellow}/delete <key>${color.reset}      - Remove a key from vault (or /del, /rm)
+  ${color.yellow}/clear${color.reset}             - Clear terminal screen
+  ${color.yellow}/help${color.reset}              - Show this help menu (or /?)
+  ${color.yellow}/exit${color.reset}              - Close interactive vault session (or /quit)
+`;
+
+/**
+ * Starts interactive REPL session for the vault.
+ * @param {import('./vault')} vault 
+ */
+function startRepl(vault) {
+    const fileName = path.basename(vault.filePath);
+    
+    console.log(`\n${color.bright}${color.green}✔ Vault unlocked successfully: ${color.cyan}${fileName}${color.reset}`);
+    console.log(`${color.gray}Type ${color.yellow}/help${color.gray} to list available slash commands, or ${color.yellow}/exit${color.gray} to quit.${color.reset}\n`);
+
+    const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout,
+        prompt: `${color.magenta}kvlt:${color.cyan}${fileName}${color.reset}> `
+    });
+
+    rl.prompt();
+
+    rl.on('line', (line) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+            rl.prompt();
+            return;
+        }
+
+        const parts = trimmed.split(/\s+/);
+        let rawCmd = parts[0];
+        const cmdName = (rawCmd.startsWith('/') ? rawCmd.slice(1) : rawCmd).toLowerCase();
+        const args = parts.slice(1);
+
+        try {
+            switch (cmdName) {
+                case 'set': {
+                    if (args.length < 2) {
+                        console.log(`${color.red}Usage: /set <key> <value>${color.reset}`);
+                        break;
+                    }
+                    const key = args[0];
+                    const rawVal = trimmed.substring(rawCmd.length).trim().substring(key.length).trim();
+                    vault.set(key, rawVal);
+                    console.log(`${color.green}✓ Saved key [${color.bright}${key}${color.reset}${color.green}] successfully.${color.reset}`);
+                    break;
+                }
+
+                case 'get': {
+                    if (args.length < 1) {
+                        console.log(`${color.red}Usage: /get <key>${color.reset}`);
+                        break;
+                    }
+                    const key = args[0];
+                    const res = vault.get(key);
+                    if (res.found) {
+                        const formattedVal = typeof res.value === 'object' 
+                            ? JSON.stringify(res.value, null, 2) 
+                            : String(res.value);
+                        console.log(`${color.cyan}[${key}]:${color.reset}\n${formattedVal}`);
+                    } else {
+                        console.log(`${color.yellow}Key "${key}" not found in vault.${color.reset}`);
+                    }
+                    break;
+                }
+
+                case 'search':
+                case 'find': {
+                    const query = args.join(' ');
+                    const matches = vault.search(query);
+                    const entries = Object.entries(matches);
+
+                    console.log(`\n${color.bright}${color.cyan}--- Search Results (${entries.length}) ---${color.reset}`);
+                    if (entries.length === 0) {
+                        console.log(`${color.gray}No matching entries found.${color.reset}`);
+                    } else {
+                        for (const [k, v] of entries) {
+                            const valStr = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                            console.log(`  ${color.yellow}[${k}]${color.reset}: ${valStr}`);
+                        }
+                    }
+                    console.log();
+                    break;
+                }
+
+                case 'list':
+                case 'ls': {
+                    const store = vault.list();
+                    const entries = Object.entries(store);
+                    console.log(`\n${color.bright}${color.cyan}--- Vault Entries (${entries.length}) ---${color.reset}`);
+                    if (entries.length === 0) {
+                        console.log(`${color.gray}Vault is empty.${color.reset}`);
+                    } else {
+                        for (const [k, v] of entries) {
+                            const valStr = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                            console.log(`  ${color.yellow}[${k}]${color.reset}: ${valStr}`);
+                        }
+                    }
+                    console.log();
+                    break;
+                }
+
+                case 'delete':
+                case 'del':
+                case 'rm': {
+                    if (args.length < 1) {
+                        console.log(`${color.red}Usage: /delete <key>${color.reset}`);
+                        break;
+                    }
+                    const key = args[0];
+                    const deleted = vault.delete(key);
+                    if (deleted) {
+                        console.log(`${color.green}✓ Deleted key [${color.bright}${key}${color.reset}${color.green}] successfully.${color.reset}`);
+                    } else {
+                        console.log(`${color.yellow}Key "${key}" not found in vault.${color.reset}`);
+                    }
+                    break;
+                }
+
+                case 'clear': {
+                    console.clear();
+                    break;
+                }
+
+                case 'help':
+                case '?': {
+                    console.log(HELP_TEXT);
+                    break;
+                }
+
+                case 'exit':
+                case 'quit': {
+                    console.log(`${color.gray}Closing session. Goodbye!${color.reset}`);
+                    rl.close();
+                    return;
+                }
+
+                default: {
+                    console.log(`${color.red}Unknown command: /${cmdName}.${color.reset} Type ${color.yellow}/help${color.reset} for available slash commands.`);
+                    break;
+                }
+            }
+        } catch (err) {
+            console.error(`${color.red}Error executing command: ${err.message}${color.reset}`);
+        }
+
+        rl.prompt();
+    }).on('close', () => {
+        process.exit(0);
+    });
+}
+
+module.exports = {
+    startRepl
+};
