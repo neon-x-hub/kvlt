@@ -27,7 +27,7 @@ just a fun side project born out of paranoia about storing plain CSV files conta
 ### Local Setup / Linking
 
 ```bash
-git clone https://github.com/your-username/kvlt.git
+git clone https://github.com/neon-x-hub/kvlt.git
 cd kvlt
 npm link
 ```
