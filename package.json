@@ -1,0 +1,16 @@
+{
+    "name": "kvlt",
+    "version": "1.0.0",
+    "description": "Simple encrypted key-value store CLI",
+    "main": "index.js",
+    "bin": {
+        "kvlt": "./index.js"
+    },
+    "keywords": [
+        "cli",
+        "encrypted",
+        "kv-store"
+    ],
+    "author": "",
+    "license": "MIT"
+}
