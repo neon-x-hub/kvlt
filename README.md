@@ -4,6 +4,8 @@ A lightweight, encrypted key-value store CLI with an interactive slash-command i
 
 just a fun side project born out of paranoia about storing plain CSV files containing sensitive passwords sitting around on disk.
 
+![kvlt](./assets/kvlt_demo.gif)
+
 ---
 
 ## Features
