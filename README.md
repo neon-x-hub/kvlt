@@ -138,6 +138,7 @@ google,https://google.com,alice@gmail.com,pass456,google note
 | `/search [query]` | `/find` | Search keys and values by substring match. |
 | `/list` | `/ls` | Display all entries in the vault. |
 | `/delete <key>` | `/del`, `/rm` | Permanently remove a key from the vault. |
+| `/passwd` | `/password`, `/chpass` | Change the master password for the current vault. |
 | `/clear` | - | Clear terminal screen buffer. |
 | `/help` | `/?` | Display available slash commands and usage guide. |
 | `/exit` | `/quit` | Exit the interactive session safely. |
