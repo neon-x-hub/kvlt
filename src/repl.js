@@ -22,20 +22,59 @@ ${color.bright}${color.cyan}=== kvlt Slash Commands ===${color.reset}
   ${color.yellow}/search [query]${color.reset}    - Search keys and values (or /find)
   ${color.yellow}/list${color.reset}              - List all keys and values in vault (or /ls)
   ${color.yellow}/delete <key>${color.reset}      - Remove a key from vault (or /del, /rm)
+  ${color.yellow}/passwd${color.reset}            - Change master password for current vault (or /password)
   ${color.yellow}/clear${color.reset}             - Clear terminal screen
   ${color.yellow}/help${color.reset}              - Show this help menu (or /?)
   ${color.yellow}/exit${color.reset}              - Close interactive vault session (or /quit)
 `;
 
 /**
+ * Prompts for a password using an active readline interface with asterisk masking (*).
+ * Uses a promptWritten flag to render promptText once and mask all typed characters.
+ * @param {import('readline').Interface} rl 
+ * @param {string} promptText 
+ * @returns {Promise<string>}
+ */
+function askPasswordWithRl(rl, promptText) {
+    return new Promise((resolve) => {
+        const originalWrite = rl._writeToOutput;
+        let promptWritten = false;
+
+        rl._writeToOutput = function (stringToWrite) {
+            if (!promptWritten) {
+                promptWritten = true;
+                rl.output.write(stringToWrite);
+            } else if (stringToWrite === '\r\n' || stringToWrite === '\n') {
+                rl.output.write('\n');
+            } else if (stringToWrite === '\x7f' || stringToWrite === '\b') {
+                rl.output.write('\b \b');
+            } else {
+                rl.output.write('*');
+            }
+        };
+
+        rl.question(promptText, (answer) => {
+            rl._writeToOutput = originalWrite;
+            if (rl.history && rl.history.length > 0) {
+                rl.history.shift();
+            }
+            resolve(answer.trim());
+        });
+    });
+}
+
+/**
  * Starts interactive REPL session for the vault.
  * @param {import('./vault')} vault 
+ * @param {boolean} showWelcome
  */
-function startRepl(vault) {
+function startRepl(vault, showWelcome = true) {
     const fileName = path.basename(vault.filePath);
     
-    console.log(`\n${color.bright}${color.green}✔ Vault unlocked successfully: ${color.cyan}${fileName}${color.reset}`);
-    console.log(`${color.gray}Type ${color.yellow}/help${color.gray} to list available slash commands, or ${color.yellow}/exit${color.gray} to quit.${color.reset}\n`);
+    if (showWelcome) {
+        console.log(`\n${color.bright}${color.green}✔ Vault unlocked successfully: ${color.cyan}${fileName}${color.reset}`);
+        console.log(`${color.gray}Type ${color.yellow}/help${color.gray} to list available slash commands, or ${color.yellow}/exit${color.gray} to quit.${color.reset}\n`);
+    }
 
     const rl = readline.createInterface({
         input: process.stdin,
@@ -45,7 +84,7 @@ function startRepl(vault) {
 
     rl.prompt();
 
-    rl.on('line', (line) => {
+    rl.on('line', async (line) => {
         const trimmed = line.trim();
         if (!trimmed) {
             rl.prompt();
@@ -138,6 +177,24 @@ function startRepl(vault) {
                         console.log(`${color.green}✓ Deleted key [${color.bright}${key}${color.reset}${color.green}] successfully.${color.reset}`);
                     } else {
                         console.log(`${color.yellow}Key "${key}" not found in vault.${color.reset}`);
+                    }
+                    break;
+                }
+
+                case 'passwd':
+                case 'password':
+                case 'chpass': {
+                    const newPass = await askPasswordWithRl(rl, 'Set new master password: ');
+                    if (!newPass) {
+                        console.log(`${color.red}Error: Password cannot be empty.${color.reset}`);
+                    } else {
+                        const confirmPass = await askPasswordWithRl(rl, 'Confirm new master password: ');
+                        if (newPass !== confirmPass) {
+                            console.log(`${color.red}Error: Passwords do not match.${color.reset}`);
+                        } else {
+                            vault.changePassword(newPass);
+                            console.log(`${color.green}✔ Master password updated successfully.${color.reset}`);
+                        }
                     }
                     break;
                 }

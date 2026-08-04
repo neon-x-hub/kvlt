@@ -20,7 +20,6 @@ function getPassword(promptText = 'Password: ') {
                 // Enter / Line Feed / Carriage Return
                 if (char === '\n' || char === '\r' || char === '\u0004') {
                     process.stdin.setRawMode(false);
-                    process.stdin.pause();
                     process.stdin.removeListener('data', onData);
                     process.stdout.write('\n');
                     resolve(pass);
