@@ -143,6 +143,16 @@ class Vault {
     list() {
         return this._readOnDemand();
     }
+
+    /**
+     * Changes master password for vault and re-encrypts stored data with new password.
+     * @param {string} newPassword 
+     */
+    changePassword(newPassword) {
+        const store = this._readOnDemand();
+        this.password = newPassword;
+        this._writeOnDemand(store);
+    }
 }
 
 module.exports = Vault;
