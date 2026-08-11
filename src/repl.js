@@ -1,5 +1,6 @@
 const readline = require('readline');
 const path = require('path');
+const { copyToClipboard } = require('./clipboard');
 
 // ANSI Color helper formatting
 const color = {
@@ -19,6 +20,7 @@ const HELP_TEXT = `
 ${color.bright}${color.cyan}=== kvlt Slash Commands ===${color.reset}
   ${color.yellow}/set <key> <value>${color.reset}   - Store or update a key (JSON strings auto-parsed)
   ${color.yellow}/get <key>${color.reset}         - Retrieve value for a key
+  ${color.yellow}/copy <key>${color.reset}        - Copy value of key to clipboard (or /cp)
   ${color.yellow}/search [query] [-r]${color.reset}- Search keys and values (or /find, append -r to reveal values)
   ${color.yellow}/list [-r]${color.reset}         - List all keys and values in vault (or /ls, append -r to reveal values)
   ${color.yellow}/delete <key>${color.reset}      - Remove a key from vault (or /del, /rm)
@@ -139,6 +141,30 @@ function startRepl(vault, showWelcome = true) {
                             ? JSON.stringify(res.value, null, 2) 
                             : String(res.value);
                         console.log(`${color.cyan}[${key}]:${color.reset}\n${formattedVal}`);
+                    } else {
+                        console.log(`${color.yellow}Key "${key}" not found in vault.${color.reset}`);
+                    }
+                    break;
+                }
+
+                case 'copy':
+                case 'cp': {
+                    if (args.length < 1) {
+                        console.log(`${color.red}Usage: /copy <key>${color.reset}`);
+                        break;
+                    }
+                    const key = args[0];
+                    const res = vault.get(key);
+                    if (res.found) {
+                        const valStr = typeof res.value === 'object' 
+                            ? JSON.stringify(res.value, null, 2) 
+                            : String(res.value);
+                        try {
+                            copyToClipboard(valStr);
+                            console.log(`${color.green}✔ Copied value for key [${color.bright}${key}${color.reset}${color.green}] to clipboard.${color.reset}`);
+                        } catch (err) {
+                            console.log(`${color.red}Error copying to clipboard: ${err.message}${color.reset}`);
+                        }
                     } else {
                         console.log(`${color.yellow}Key "${key}" not found in vault.${color.reset}`);
                     }
