@@ -81,6 +81,12 @@ kvlt:secrets.kvlt> /get dbConfig
 kvlt:secrets.kvlt> /list
 
 --- Vault Entries (2) ---
+  [apiKey]: "sk***
+  [dbConfig]: {"h***
+
+kvlt:secrets.kvlt> /list -r
+
+--- Vault Entries (2) ---
   [apiKey]: "sk-test-123456789"
   [dbConfig]: {"host":"localhost","port":5432}
 
@@ -104,9 +110,9 @@ kvlt set secrets.kvlt apiKey "sk-test-123456789"
 kvlt get secrets.kvlt apiKey
 ```
 
-#### Search keys or values
+#### Search keys or values (values masked by default; pass `-r` to reveal)
 ```bash
-kvlt search secrets.kvlt localhost
+kvlt search secrets.kvlt localhost -r
 ```
 
 ---
@@ -137,8 +143,8 @@ google,https://google.com,alice@gmail.com,pass456,google note
 | :--- | :--- | :--- |
 | `/set <key> <val>` | - | Store or update a key. Auto-parses JSON values. |
 | `/get <key>` | - | Retrieve the value associated with a key. |
-| `/search [query]` | `/find` | Search keys and values by substring match. |
-| `/list` | `/ls` | Display all entries in the vault. |
+| `/search [query] [-r]` | `/find` | Search keys and values by substring match. Append `-r` (or `--reveal`) to reveal unmasked values. |
+| `/list [-r]` | `/ls` | Display all entries in the vault (values masked by default; append `-r` or `--reveal` to unmask). |
 | `/delete <key>` | `/del`, `/rm` | Permanently remove a key from the vault. |
 | `/passwd` | `/password`, `/chpass` | Change the master password for the current vault. |
 | `/clear` | - | Clear terminal screen buffer. |
