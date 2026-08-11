@@ -19,14 +19,31 @@ const HELP_TEXT = `
 ${color.bright}${color.cyan}=== kvlt Slash Commands ===${color.reset}
   ${color.yellow}/set <key> <value>${color.reset}   - Store or update a key (JSON strings auto-parsed)
   ${color.yellow}/get <key>${color.reset}         - Retrieve value for a key
-  ${color.yellow}/search [query]${color.reset}    - Search keys and values (or /find)
-  ${color.yellow}/list${color.reset}              - List all keys and values in vault (or /ls)
+  ${color.yellow}/search [query] [-r]${color.reset}- Search keys and values (or /find, append -r to reveal values)
+  ${color.yellow}/list [-r]${color.reset}         - List all keys and values in vault (or /ls, append -r to reveal values)
   ${color.yellow}/delete <key>${color.reset}      - Remove a key from vault (or /del, /rm)
   ${color.yellow}/passwd${color.reset}            - Change master password for current vault (or /password)
   ${color.yellow}/clear${color.reset}             - Clear terminal screen
   ${color.yellow}/help${color.reset}              - Show this help menu (or /?)
   ${color.yellow}/exit${color.reset}              - Close interactive vault session (or /quit)
 `;
+
+/**
+ * Formats a value string for display in search/list.
+ * Masks values unless reveal flag is true.
+ * @param {any} val 
+ * @param {boolean} reveal 
+ * @returns {string}
+ */
+function formatValue(val, reveal = false) {
+    const valStr = typeof val === 'object' ? JSON.stringify(val) : String(val);
+    if (reveal) return valStr;
+    if (!valStr) return '***';
+    if (valStr.length <= 3) {
+        return valStr[0] + '***';
+    }
+    return valStr.substring(0, 3) + '***';
+}
 
 /**
  * Prompts for a password using an active readline interface with asterisk masking (*).
@@ -130,7 +147,9 @@ function startRepl(vault, showWelcome = true) {
 
                 case 'search':
                 case 'find': {
-                    const query = args.join(' ');
+                    const reveal = args.includes('-r') || args.includes('--reveal');
+                    const cleanArgs = args.filter(a => a !== '-r' && a !== '--reveal');
+                    const query = cleanArgs.join(' ');
                     const matches = vault.search(query);
                     const entries = Object.entries(matches);
 
@@ -139,7 +158,7 @@ function startRepl(vault, showWelcome = true) {
                         console.log(`${color.gray}No matching entries found.${color.reset}`);
                     } else {
                         for (const [k, v] of entries) {
-                            const valStr = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                            const valStr = formatValue(v, reveal);
                             console.log(`  ${color.yellow}[${k}]${color.reset}: ${valStr}`);
                         }
                     }
@@ -149,6 +168,7 @@ function startRepl(vault, showWelcome = true) {
 
                 case 'list':
                 case 'ls': {
+                    const reveal = args.includes('-r') || args.includes('--reveal');
                     const store = vault.list();
                     const entries = Object.entries(store);
                     console.log(`\n${color.bright}${color.cyan}--- Vault Entries (${entries.length}) ---${color.reset}`);
@@ -156,7 +176,7 @@ function startRepl(vault, showWelcome = true) {
                         console.log(`${color.gray}Vault is empty.${color.reset}`);
                     } else {
                         for (const [k, v] of entries) {
-                            const valStr = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                            const valStr = formatValue(v, reveal);
                             console.log(`  ${color.yellow}[${k}]${color.reset}: ${valStr}`);
                         }
                     }
@@ -233,5 +253,6 @@ function startRepl(vault, showWelcome = true) {
 }
 
 module.exports = {
-    startRepl
+    startRepl,
+    formatValue
 };

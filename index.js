@@ -3,7 +3,7 @@
 const path = require('path');
 const { getPassword, askQuestion } = require('./src/prompt');
 const Vault = require('./src/vault');
-const { startRepl } = require('./src/repl');
+const { startRepl, formatValue } = require('./src/repl');
 
 const USAGE = `
 kvlt - Secure Encrypted Key-Value Store
@@ -12,7 +12,7 @@ Usage:
   kvlt [file]                      Launch interactive shell with slash commands (default: vault.kvlt)
   kvlt set <file> <key> <value>    Set or update a key-value pair directly
   kvlt get <file> <key>            Retrieve a specific key directly
-  kvlt search <file> [query]       Search keys/values directly
+  kvlt search <file> [query] [-r]  Search keys/values directly (use -r to reveal values)
 `;
 
 async function main() {
@@ -141,7 +141,10 @@ async function main() {
             }
 
             case 'search': {
-                const query = keyArg || '';
+                const searchArgs = [keyArg, ...valArgs].filter(Boolean);
+                const reveal = searchArgs.includes('-r') || searchArgs.includes('--reveal');
+                const cleanArgs = searchArgs.filter(a => a !== '-r' && a !== '--reveal');
+                const query = cleanArgs.join(' ');
                 const matches = vault.search(query);
                 const entries = Object.entries(matches);
                 console.log('\n--- Results ---');
@@ -149,7 +152,7 @@ async function main() {
                     console.log('No matching entries found.');
                 } else {
                     for (const [k, v] of entries) {
-                        const valStr = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                        const valStr = formatValue(v, reveal);
                         console.log(`[${k}]: ${valStr}`);
                     }
                 }
