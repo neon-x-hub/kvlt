@@ -4,6 +4,7 @@ const path = require('path');
 const { getPassword, askQuestion } = require('./src/prompt');
 const Vault = require('./src/vault');
 const { startRepl, formatValue } = require('./src/repl');
+const { copyToClipboard } = require('./src/clipboard');
 
 const USAGE = `
 kvlt - Secure Encrypted Key-Value Store
@@ -12,6 +13,7 @@ Usage:
   kvlt [file]                      Launch interactive shell with slash commands (default: vault.kvlt)
   kvlt set <file> <key> <value>    Set or update a key-value pair directly
   kvlt get <file> <key>            Retrieve a specific key directly
+  kvlt copy <file> <key>           Copy value of key directly to clipboard
   kvlt search <file> [query] [-r]  Search keys/values directly (use -r to reveal values)
 `;
 
@@ -29,7 +31,7 @@ async function main() {
     let valArgs = [];
 
     // Parse subcommands or direct execution syntax
-    if (['set', 'get', 'search'].includes(args[0])) {
+    if (['set', 'get', 'copy', 'cp', 'search'].includes(args[0])) {
         [command, fileArg, keyArg, ...valArgs] = args;
     } else if (args.length > 0) {
         fileArg = args[0];
@@ -134,6 +136,28 @@ async function main() {
                 if (res.found) {
                     const formatted = typeof res.value === 'object' ? JSON.stringify(res.value, null, 2) : String(res.value);
                     console.log(`[${keyArg}]:`, formatted);
+                } else {
+                    console.log(`Key "${keyArg}" not found in vault.`);
+                }
+                break;
+            }
+
+            case 'copy':
+            case 'cp': {
+                if (!keyArg) {
+                    console.error('Error: Key argument is required for copy operation.');
+                    process.exit(1);
+                }
+                const res = vault.get(keyArg);
+                if (res.found) {
+                    const formatted = typeof res.value === 'object' ? JSON.stringify(res.value, null, 2) : String(res.value);
+                    try {
+                        copyToClipboard(formatted);
+                        console.log(`✓ Copied [${keyArg}] to clipboard.`);
+                    } catch (err) {
+                        console.error(`Error copying to clipboard: ${err.message}`);
+                        process.exit(1);
+                    }
                 } else {
                     console.log(`Key "${keyArg}" not found in vault.`);
                 }
