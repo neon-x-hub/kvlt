@@ -110,6 +110,11 @@ kvlt set secrets.kvlt apiKey "sk-test-123456789"
 kvlt get secrets.kvlt apiKey
 ```
 
+#### Copy value to clipboard
+```bash
+kvlt copy secrets.kvlt apiKey
+```
+
 #### Search keys or values (values masked by default; pass `-r` to reveal)
 ```bash
 kvlt search secrets.kvlt localhost -r
@@ -143,6 +148,7 @@ google,https://google.com,alice@gmail.com,pass456,google note
 | :--- | :--- | :--- |
 | `/set <key> <val>` | - | Store or update a key. Auto-parses JSON values. |
 | `/get <key>` | - | Retrieve the value associated with a key. |
+| `/copy <key>` | `/cp` | Copy value of specified key directly to clipboard. |
 | `/search [query] [-r]` | `/find` | Search keys and values by substring match. Append `-r` (or `--reveal`) to reveal unmasked values. |
 | `/list [-r]` | `/ls` | Display all entries in the vault (values masked by default; append `-r` or `--reveal` to unmask). |
 | `/delete <key>` | `/del`, `/rm` | Permanently remove a key from the vault. |
